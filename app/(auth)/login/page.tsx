@@ -1,13 +1,13 @@
 "use client"
 
 import { useActionState } from "react"
-import { Truck } from "lucide-react"
 import { login, type LoginState } from "./actions"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { BrandLogo } from "@/components/shared/brand-logo"
 
 const initialState: LoginState = {}
 
@@ -15,12 +15,14 @@ export default function LoginPage() {
   const [state, formAction, pending] = useActionState(login, initialState)
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-      <Card className="w-full max-w-md">
+    <main className="relative flex min-h-screen items-center justify-center bg-white p-4">
+      <div className="absolute inset-x-0 top-0 flex h-1.5" aria-hidden>
+        <span className="w-1/2 bg-[#002868]" />
+        <span className="w-1/2 bg-[#bf0a30]" />
+      </div>
+      <Card className="w-full max-w-md border-t-4 border-t-[#bf0a30] shadow-xl shadow-[#002868]/10">
         <CardHeader className="items-center text-center">
-          <div className="mb-2 flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <Truck className="size-6" />
-          </div>
+          <BrandLogo priority className="mb-2 w-48" />
           <CardTitle className="text-2xl">RutaFlota</CardTitle>
           <CardDescription>Inicia sesión para acceder a tus operaciones.</CardDescription>
         </CardHeader>

@@ -6,10 +6,9 @@ import { RouteStatusBadge } from "@/components/shared/status-badge"
 import { RouteActionsMenu } from "@/components/routes/route-actions-menu"
 import { useData, getWorkerById, getTruckById, getContractorById } from "@/lib/store"
 import { useRouteUI } from "@/components/routes/route-ui-provider"
-import { formatTime12, formatCurrency, formatDateShort } from "@/lib/format"
-import { routeTypeLabels } from "@/lib/labels"
+import { formatTime12, formatDateShort } from "@/lib/format"
+import { routeTypeLabels, workerRoleLabels } from "@/lib/labels"
 import type { Route } from "@/lib/types"
-import { cn } from "@/lib/utils"
 
 function initials(name: string): string {
   return name
@@ -23,10 +22,9 @@ function initials(name: string): string {
 interface RoutesTableProps {
   routes: Route[]
   showDate?: boolean
-  showPay?: boolean
 }
 
-export function RoutesTable({ routes, showDate = false, showPay = true }: RoutesTableProps) {
+export function RoutesTable({ routes, showDate = false }: RoutesTableProps) {
   const { workers, trucks, contractors } = useData()
   const { openRouteDrawer } = useRouteUI()
 
@@ -39,16 +37,20 @@ export function RoutesTable({ routes, showDate = false, showPay = true }: Routes
             {showDate && <TableHead>Fecha</TableHead>}
             <TableHead>Horario</TableHead>
             <TableHead>Contratista</TableHead>
-            <TableHead>Conductor</TableHead>
+            <TableHead>Trabajadores</TableHead>
             <TableHead>Camión</TableHead>
             <TableHead>Estado</TableHead>
-            {showPay && <TableHead className="text-right">Pago</TableHead>}
             <TableHead className="w-10" />
           </TableRow>
         </TableHeader>
         <TableBody>
           {routes.map((route) => {
-            const driver = getWorkerById(workers, route.driverId)
+            const assignedWorkerIds = route.workerIds?.length
+              ? route.workerIds
+              : [route.driverId, route.helperId].filter(Boolean) as string[]
+            const assignedWorkers = assignedWorkerIds
+              .map((id) => getWorkerById(workers, id))
+              .filter((worker): worker is NonNullable<typeof worker> => Boolean(worker))
             const truck = getTruckById(trucks, route.truckId)
             const contractor = getContractorById(contractors, route.contractorId)
             return (
@@ -70,12 +72,18 @@ export function RoutesTable({ routes, showDate = false, showPay = true }: Routes
                 </TableCell>
                 <TableCell className="max-w-40 truncate text-sm">{contractor?.company ?? "—"}</TableCell>
                 <TableCell>
-                  {driver ? (
-                    <div className="flex items-center gap-2">
-                      <Avatar className="size-7">
-                        <AvatarFallback className="text-xs">{initials(driver.name)}</AvatarFallback>
-                      </Avatar>
-                      <span className="whitespace-nowrap text-sm">{driver.name}</span>
+                  {assignedWorkers.length ? (
+                    <div className="space-y-1.5">
+                      {assignedWorkers.map((worker) => (
+                        <div key={worker.id} className="flex items-center gap-2">
+                          <Avatar className="size-7">
+                            <AvatarFallback className="text-xs">{initials(worker.name)}</AvatarFallback>
+                          </Avatar>
+                          <span className="whitespace-nowrap text-sm">
+                            {worker.name} <span className="text-xs text-muted-foreground">— {workerRoleLabels[worker.role]}</span>
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   ) : (
                     <span className="text-sm text-muted-foreground">Sin asignar</span>
@@ -85,11 +93,6 @@ export function RoutesTable({ routes, showDate = false, showPay = true }: Routes
                 <TableCell>
                   <RouteStatusBadge status={route.status} />
                 </TableCell>
-                {showPay && (
-                  <TableCell className={cn("text-right font-medium tabular-nums")}>
-                    {formatCurrency(route.routePay)}
-                  </TableCell>
-                )}
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   <RouteActionsMenu route={route} />
                 </TableCell>

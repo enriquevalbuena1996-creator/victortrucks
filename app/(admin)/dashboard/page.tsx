@@ -54,7 +54,7 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             {todayRoutes.length ? (
-              <RoutesTable routes={todayRoutes} showPay={false} />
+              <RoutesTable routes={todayRoutes} />
             ) : (
               <div className="flex min-h-32 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
                 No hay rutas programadas para hoy.

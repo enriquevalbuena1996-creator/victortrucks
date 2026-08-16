@@ -77,8 +77,8 @@ export function AlertsPanel() {
               <EmptyMedia variant="icon">
                 <AlertTriangle />
               </EmptyMedia>
-              <EmptyTitle>Sin alertas</EmptyTitle>
-              <EmptyDescription>Todo está en orden por hoy.</EmptyDescription>
+              <EmptyTitle>No hay alertas pendientes.</EmptyTitle>
+              <EmptyDescription>Las alertas aparecerán cuando exista información operativa que requiera atención.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : (

@@ -14,8 +14,26 @@ export default async function WorkerRoutePage({ params }: { params: Promise<{ id
   if (!isSupabaseConfigured()) notFound()
   const { id } = await params
   const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) notFound()
+  const { data: worker } = await supabase
+    .from("workers")
+    .select("id")
+    .eq("user_id", user.id)
+    .single()
+  if (!worker) notFound()
+  const { data: assignment } = await supabase
+    .from("route_assignments")
+    .select("route_id")
+    .eq("route_id", id)
+    .eq("worker_id", worker.id)
+    .maybeSingle()
+  if (!assignment) notFound()
   const { data: route } = await supabase.from("routes").select("*").eq("id", id).single()
   if (!route) notFound()
+  const { data: truck } = route.truck_id
+    ? await supabase.from("trucks").select("number, make, model, plate").eq("id", route.truck_id).single()
+    : { data: null }
 
   return (
     <>
@@ -31,9 +49,18 @@ export default async function WorkerRoutePage({ params }: { params: Promise<{ id
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex gap-3"><CalendarDays className="mt-0.5 size-5 text-primary" /><div><p className="text-xs text-muted-foreground">Fecha</p><p className="font-medium">{formatDateLong(route.route_date)}</p></div></div>
             <div className="flex gap-3"><Clock3 className="mt-0.5 size-5 text-primary" /><div><p className="text-xs text-muted-foreground">Hora</p><p className="font-medium">{formatTime12(route.scheduled_time)}</p></div></div>
-            <div className="flex gap-3"><MapPin className="mt-0.5 size-5 text-primary" /><div><p className="text-xs text-muted-foreground">Origen</p><p className="font-medium">{route.origin}</p></div></div>
-            <div className="flex gap-3"><MapPin className="mt-0.5 size-5 text-primary" /><div><p className="text-xs text-muted-foreground">Destino</p><p className="font-medium">{route.destination}</p></div></div>
-            {route.truck_id && <div className="flex gap-3"><Truck className="mt-0.5 size-5 text-primary" /><div><p className="text-xs text-muted-foreground">Camión</p><p className="font-medium">#{route.truck_id}</p></div></div>}
+            <div className="flex gap-3"><MapPin className="mt-0.5 size-5 text-primary" /><div><p className="text-xs text-muted-foreground">Lugar de Recolección</p><p className="font-medium">{route.origin}</p></div></div>
+            <div className="flex gap-3"><MapPin className="mt-0.5 size-5 text-primary" /><div><p className="text-xs text-muted-foreground">Lugar de Entrega</p><p className="font-medium">{route.destination}</p></div></div>
+            {truck && (
+              <div className="flex gap-3">
+                <Truck className="mt-0.5 size-5 text-primary" />
+                <div>
+                  <p className="text-xs text-muted-foreground">Camión</p>
+                  <p className="font-medium">#{truck.number} · {truck.make} {truck.model}</p>
+                  <p className="text-xs text-muted-foreground">Placa {truck.plate}</p>
+                </div>
+              </div>
+            )}
           </div>
           {route.full_address && <div><p className="text-xs text-muted-foreground">Dirección completa</p><p>{route.full_address}</p></div>}
           {route.notes && <div className="rounded-lg bg-muted p-3"><p className="mb-1 text-xs font-medium text-muted-foreground">Notas</p><p className="whitespace-pre-wrap">{route.notes}</p></div>}

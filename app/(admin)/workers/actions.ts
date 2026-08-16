@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
+import type { WorkerRole } from "@/lib/types"
 
 export interface WorkerActionState {
   ok: boolean
@@ -13,7 +14,7 @@ export interface WorkerActionState {
     name: string
     email: string
     phone: string
-    role: "driver" | "helper" | "driver_helper"
+    role: WorkerRole
   }
 }
 
@@ -34,8 +35,8 @@ export async function createWorkerAccount(_: WorkerActionState, formData: FormDa
     const email = String(formData.get("email") ?? "").trim().toLowerCase()
     const phone = String(formData.get("phone") ?? "").trim()
     const password = String(formData.get("password") ?? "")
-    const role = String(formData.get("workerType") ?? "") as "driver" | "helper" | "driver_helper"
-    if (!firstName || !lastName || !email || !phone || !["driver", "helper", "driver_helper"].includes(role)) {
+    const role = String(formData.get("workerType") ?? "") as WorkerRole
+    if (!firstName || !lastName || !email || !phone || !["driver", "helper"].includes(role)) {
       return { ok: false, error: "Completa todos los campos requeridos." }
     }
     if (password.length < 8) return { ok: false, error: "La contraseña debe tener al menos 8 caracteres." }
@@ -94,8 +95,8 @@ export async function updateWorkerRecord(formData: FormData): Promise<WorkerActi
     const lastName = String(formData.get("lastName") ?? "").trim()
     const email = String(formData.get("email") ?? "").trim().toLowerCase()
     const phone = String(formData.get("phone") ?? "").trim()
-    const role = String(formData.get("workerType") ?? "") as "driver" | "helper" | "driver_helper"
-    if (!id || !firstName || !lastName || !email || !phone || !["driver", "helper", "driver_helper"].includes(role)) {
+    const role = String(formData.get("workerType") ?? "") as WorkerRole
+    if (!id || !firstName || !lastName || !["driver", "helper"].includes(role)) {
       return { ok: false, error: "Completa todos los campos requeridos." }
     }
 
@@ -103,8 +104,8 @@ export async function updateWorkerRecord(formData: FormData): Promise<WorkerActi
     const { error } = await supabase.from("workers").update({
       first_name: firstName,
       last_name: lastName,
-      email,
-      phone,
+      email: email || null,
+      phone: phone || null,
       worker_type: role,
     }).eq("id", id)
     if (error) return { ok: false, error: error.message }
@@ -112,7 +113,7 @@ export async function updateWorkerRecord(formData: FormData): Promise<WorkerActi
     if (existing?.user_id) {
       const admin = createAdminClient()
       await admin.auth.admin.updateUserById(existing.user_id, {
-        email,
+        ...(email ? { email } : {}),
         user_metadata: { display_name: `${firstName} ${lastName}` },
       })
       await admin.from("profiles").update({ display_name: `${firstName} ${lastName}` }).eq("id", existing.user_id)

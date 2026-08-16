@@ -3,16 +3,20 @@
 1. Crea un proyecto de Supabase.
 2. Ejecuta `supabase/migrations/20260816223000_worker_auth_and_assignments.sql` en el SQL Editor.
 3. Copia `.env.example` a `.env.local` y completa las tres variables.
-4. Crea el primer usuario administrador en Authentication > Users.
-5. Promueve ese usuario una sola vez desde el SQL Editor:
+4. Crea el usuario de Víctor Galvis en Authentication > Users.
+5. Vincula ese usuario con el trabajador existente y promuévelo a administrador:
 
 ```sql
 update public.profiles
-set role = 'admin', display_name = 'Administrador RutaFlota'
+set role = 'admin', display_name = 'Víctor Galvis'
 where id = 'UUID_DEL_USUARIO';
+
+update public.workers
+set user_id = 'UUID_DEL_USUARIO', email = 'EMAIL_CONFIGURADO', account_role = 'admin'
+where first_name = 'Víctor' and last_name = 'Galvis';
 ```
 
-`SUPABASE_SERVICE_ROLE_KEY` es exclusivamente de servidor. Nunca debe tener el prefijo `NEXT_PUBLIC_`.
+`SUPABASE_SECRET_KEY` es exclusivamente de servidor y se usa solo para operaciones administrativas que requieren omitir RLS. Nunca debe tener el prefijo `NEXT_PUBLIC_` ni importarse desde componentes cliente.
 
 Los trabajadores deben crearse desde `/workers`. Esa operación crea de forma coordinada:
 

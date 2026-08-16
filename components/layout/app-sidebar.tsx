@@ -11,7 +11,6 @@ import {
   Building2,
   BarChart3,
   Settings,
-  Truck as TruckLogo,
 } from "lucide-react"
 import {
   Sidebar,
@@ -27,6 +26,7 @@ import {
 } from "@/components/ui/sidebar"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { currentAdmin } from "@/lib/mock-data"
+import { BrandLogo } from "@/components/shared/brand-logo"
 
 const navItems = [
   { title: "Panel de Control", href: "/dashboard", icon: LayoutDashboard },
@@ -44,13 +44,11 @@ export function AppSidebar() {
 
   return (
     <Sidebar>
-      <SidebarHeader className="p-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-            <TruckLogo className="size-5" aria-hidden />
-          </div>
-          <div className="leading-tight">
-            <p className="text-sm font-semibold">RutaFlota</p>
+      <SidebarHeader className="border-b p-3">
+        <div className="flex flex-col items-center gap-1 overflow-hidden">
+          <BrandLogo priority className="w-36 group-data-[collapsible=icon]:w-8" />
+          <div className="text-center leading-tight group-data-[collapsible=icon]:hidden">
+            <p className="text-sm font-semibold text-primary">RutaFlota</p>
             <p className="text-xs text-sidebar-foreground/60">Gestión de Despacho</p>
           </div>
         </div>
@@ -81,7 +79,7 @@ export function AppSidebar() {
       <SidebarFooter className="p-3">
         <div className="flex items-center gap-3 rounded-lg bg-sidebar-accent p-2.5">
           <Avatar className="size-9">
-            <AvatarFallback className="bg-sidebar-primary text-sidebar-primary-foreground">MG</AvatarFallback>
+            <AvatarFallback className="bg-sidebar-primary text-sidebar-primary-foreground">VG</AvatarFallback>
           </Avatar>
           <div className="min-w-0 leading-tight">
             <p className="truncate text-sm font-medium">{currentAdmin.name}</p>

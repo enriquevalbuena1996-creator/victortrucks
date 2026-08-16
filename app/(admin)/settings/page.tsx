@@ -31,10 +31,10 @@ export default function SettingsPage() {
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><Building2 className="size-4" /> Información de la Empresa</CardTitle><CardDescription>Datos que aparecerán en reportes y comunicaciones.</CardDescription></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <label className="space-y-1.5"><Label>Nombre de la empresa</Label><Input defaultValue="RutaFlota Logistics" /></label>
-            <label className="space-y-1.5"><Label>Teléfono</Label><Input defaultValue="(941) 555-0100" /></label>
-            <label className="space-y-1.5 sm:col-span-2"><Label>Email de operaciones</Label><Input type="email" defaultValue="operaciones@rutaflota.com" /></label>
-            <label className="space-y-1.5 sm:col-span-2"><Label>Dirección</Label><Textarea defaultValue="Sarasota, Florida" /></label>
+            <label className="space-y-1.5"><Label>Nombre de la empresa</Label><Input placeholder="Pendiente de configurar" /></label>
+            <label className="space-y-1.5"><Label>Teléfono</Label><Input placeholder="Pendiente de configurar" /></label>
+            <label className="space-y-1.5 sm:col-span-2"><Label>Email de operaciones</Label><Input type="email" placeholder="Pendiente de configurar" /></label>
+            <label className="space-y-1.5 sm:col-span-2"><Label>Dirección</Label><Textarea placeholder="Pendiente de configurar" /></label>
           </CardContent>
         </Card>
 
@@ -70,9 +70,9 @@ export default function SettingsPage() {
         <Card className="xl:col-span-2">
           <CardHeader><CardTitle className="flex items-center gap-2"><Settings className="size-4" /> Configuración General</CardTitle><CardDescription>Preferencias regionales y de visualización.</CardDescription></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-3">
-            <label className="space-y-1.5"><Label>Zona horaria</Label><Input defaultValue="America/New_York" /></label>
-            <label className="space-y-1.5"><Label>Moneda</Label><Input defaultValue="USD — Dólar estadounidense" /></label>
-            <label className="space-y-1.5"><Label>Inicio de semana</Label><Input defaultValue="Lunes" /></label>
+            <label className="space-y-1.5"><Label>Zona horaria</Label><Input placeholder="Pendiente de configurar" /></label>
+            <label className="space-y-1.5"><Label>Moneda</Label><Input placeholder="Pendiente de configurar" /></label>
+            <label className="space-y-1.5"><Label>Semana laboral</Label><Input defaultValue="Lunes a sábado" /></label>
           </CardContent>
         </Card>
       </div>

@@ -33,7 +33,11 @@ export function ActivityFeed() {
         <CardTitle>Actividad Reciente</CardTitle>
       </CardHeader>
       <CardContent className="flex-1">
-        <ScrollArea className="h-[320px] pr-3">
+        {activity.length === 0 ? (
+          <div className="flex h-[320px] items-center justify-center rounded-lg border border-dashed text-center text-sm text-muted-foreground">
+            No hay actividad reciente.
+          </div>
+        ) : <ScrollArea className="h-[320px] pr-3">
           <ul className="flex flex-col gap-4">
             {activity.map((event) => {
               const Icon = iconByType[event.type]
@@ -50,7 +54,7 @@ export function ActivityFeed() {
               )
             })}
           </ul>
-        </ScrollArea>
+        </ScrollArea>}
       </CardContent>
     </Card>
   )

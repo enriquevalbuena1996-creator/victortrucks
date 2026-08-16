@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Separator } from "@/components/ui/separator"
 import { SearchableSelect } from "@/components/shared/searchable-select"
 import { useData } from "@/lib/store"
-import { workerRoleLabels, routeStatusLabels, routeTypeLabels } from "@/lib/labels"
+import { workerRoleLabels, routeStatusLabels, routeTypeLabels, truckStatusLabels } from "@/lib/labels"
 import type { Route, RouteStatus, RouteType, RouteStop } from "@/lib/types"
 import { toISODate } from "@/lib/format"
 
@@ -47,7 +47,7 @@ const typeOptions: RouteType[] = ["delivery", "pickup", "line_haul", "local"]
 let stopCounter = 0
 
 export function RouteFormDialog({ open, onOpenChange, route, defaultDate, defaultDriverId }: RouteFormDialogProps) {
-  const { workers, trucks, contractors, addRoute, updateRoute } = useData()
+  const { workers, trucks, contractors, routes, addRoute, updateRoute } = useData()
   const isEdit = Boolean(route)
 
   const buildInitial = React.useCallback((): Route => {
@@ -60,11 +60,11 @@ export function RouteFormDialog({ open, onOpenChange, route, defaultDate, defaul
     }
     return {
       id: crypto.randomUUID(),
-      number: String(1560 + Math.floor(Math.random() * 400)),
+      number: "",
       date: defaultDate ?? toISODate(new Date()),
-      startTime: "07:00",
-      estimatedEndTime: "11:00",
-      contractorId: contractors[0]?.id ?? "",
+      startTime: "",
+      estimatedEndTime: "",
+      contractorId: contractors.find((contractor) => contractor.status === "active")?.id ?? "",
       type: "delivery",
       origin: "",
       destination: "",
@@ -73,8 +73,6 @@ export function RouteFormDialog({ open, onOpenChange, route, defaultDate, defaul
       helperId: null,
       workerIds: defaultDriverId ? [defaultDriverId] : [],
       truckId: null,
-      routePay: 0,
-      workerPay: 0,
       notes: "",
       status: defaultDriverId ? "assigned" : "unassigned",
     }
@@ -88,8 +86,37 @@ export function RouteFormDialog({ open, onOpenChange, route, defaultDate, defaul
 
   const set = <K extends keyof Route>(key: K, value: Route[K]) => setForm((f) => ({ ...f, [key]: value }))
 
-  const truckOptions = trucks.map((t) => ({ value: t.id, label: `Camión #${t.number}`, hint: `${t.make} ${t.model}` }))
-  const contractorOptions = contractors.map((c) => ({ value: c.id, label: c.company, hint: c.contactName }))
+  const truckOptions = trucks
+    .filter((truck) => {
+      if (truck.active === false || truck.status === "maintenance" || truck.status === "out_of_service" || truck.status === "inactive") {
+        return false
+      }
+      return !routes.some((candidate) => {
+        if (
+          candidate.id === form.id
+          || candidate.truckId !== truck.id
+          || candidate.date !== form.date
+          || candidate.status === "cancelled"
+          || candidate.status === "completed"
+        ) {
+          return false
+        }
+        if (!form.startTime || !form.estimatedEndTime || !candidate.startTime || !candidate.estimatedEndTime) return true
+        return form.startTime < candidate.estimatedEndTime && form.estimatedEndTime > candidate.startTime
+      })
+    })
+    .map((truck) => ({
+      value: truck.id,
+      label: `Camión #${truck.number}`,
+      hint: `${truck.make} ${truck.model} · ${truckStatusLabels[truck.status]}`,
+    }))
+  const contractorOptions = contractors
+    .filter((contractor) => contractor.status === "active")
+    .map((contractor) => ({
+      value: contractor.id,
+      label: contractor.company,
+      hint: contractor.contactName || undefined,
+    }))
 
   const addStop = () => {
     const stop: RouteStop = { id: `stop-${++stopCounter}-${Date.now()}`, address: "" }
@@ -117,8 +144,12 @@ export function RouteFormDialog({ open, onOpenChange, route, defaultDate, defaul
   }
 
   const handleSubmit = (assign: boolean) => {
-    if (!form.origin || !form.destination) {
-      toast.error("Ingresa el origen y el destino de la ruta.")
+    if (!form.number || !form.startTime || !form.estimatedEndTime || !form.origin || !form.destination) {
+      toast.error("Completa el número, horario y los lugares de recolección y entrega.")
+      return
+    }
+    if (form.truckId && !truckOptions.some((option) => option.value === form.truckId)) {
+      toast.error("El camión seleccionado no está disponible para esa fecha y horario.")
       return
     }
     const payload: Route = {
@@ -220,21 +251,21 @@ export function RouteFormDialog({ open, onOpenChange, route, defaultDate, defaul
             <h3 className="text-sm font-semibold text-muted-foreground">Ubicaciones</h3>
             <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="route-origin">Dirección de Recolección</FieldLabel>
+                <FieldLabel htmlFor="route-origin">Lugar de Recolección</FieldLabel>
                 <Input
                   id="route-origin"
                   value={form.origin}
                   onChange={(e) => set("origin", e.target.value)}
-                  placeholder="Ciudad de origen"
+                  placeholder="Ingresa lugar o dirección de recolección"
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="route-dest">Dirección de Entrega</FieldLabel>
+                <FieldLabel htmlFor="route-dest">Lugar de Entrega</FieldLabel>
                 <Input
                   id="route-dest"
                   value={form.destination}
                   onChange={(e) => set("destination", e.target.value)}
-                  placeholder="Ciudad de destino"
+                  placeholder="Ingresa lugar o dirección de entrega"
                 />
               </Field>
             </FieldGroup>
@@ -255,7 +286,7 @@ export function RouteFormDialog({ open, onOpenChange, route, defaultDate, defaul
                       <Input
                         value={stop.address}
                         onChange={(e) => updateStop(stop.id, e.target.value)}
-                        placeholder="Dirección de parada"
+                        placeholder="Lugar o dirección de la parada"
                       />
                       <Button
                         type="button"
@@ -289,8 +320,10 @@ export function RouteFormDialog({ open, onOpenChange, route, defaultDate, defaul
                         onCheckedChange={(checked) => toggleWorker(worker.id, checked === true)}
                       />
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium">{worker.name}</span>
-                        <span className="block text-xs text-muted-foreground">{workerRoleLabels[worker.role]}</span>
+                        <span className="block truncate text-sm">
+                          <span className="font-medium">{worker.name}</span>
+                          <span className="text-muted-foreground"> — {workerRoleLabels[worker.role]}</span>
+                        </span>
                       </span>
                     </label>
                   ))}
@@ -311,28 +344,10 @@ export function RouteFormDialog({ open, onOpenChange, route, defaultDate, defaul
 
           <Separator />
 
-          {/* Financial & status */}
+          {/* Status and notes */}
           <section className="space-y-3">
-            <h3 className="text-sm font-semibold text-muted-foreground">Financiero e Interno</h3>
-            <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <Field>
-                <FieldLabel htmlFor="route-pay">Pago de Ruta ($)</FieldLabel>
-                <Input
-                  id="route-pay"
-                  type="number"
-                  value={form.routePay}
-                  onChange={(e) => set("routePay", Number(e.target.value))}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="worker-pay">Pago a Trabajadores ($)</FieldLabel>
-                <Input
-                  id="worker-pay"
-                  type="number"
-                  value={form.workerPay}
-                  onChange={(e) => set("workerPay", Number(e.target.value))}
-                />
-              </Field>
+            <h3 className="text-sm font-semibold text-muted-foreground">Estado y Notas</h3>
+            <FieldGroup>
               <Field>
                 <FieldLabel>Estado</FieldLabel>
                 <Select value={form.status} onValueChange={(v) => set("status", v as RouteStatus)}>

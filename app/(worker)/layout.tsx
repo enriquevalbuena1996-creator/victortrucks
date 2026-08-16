@@ -1,10 +1,11 @@
 import type { ReactNode } from "react"
 import { redirect } from "next/navigation"
-import { LogOut, Truck } from "lucide-react"
+import { LogOut } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { isSupabaseConfigured } from "@/lib/supabase/config"
 import { createClient } from "@/lib/supabase/server"
 import { logout } from "@/app/auth-actions"
+import { BrandLogo } from "@/components/shared/brand-logo"
 
 export default async function WorkerLayout({ children }: { children: ReactNode }) {
   let displayName = "Portal del Trabajador"
@@ -18,11 +19,11 @@ export default async function WorkerLayout({ children }: { children: ReactNode }
   }
 
   return (
-    <div className="min-h-screen bg-muted/30">
-      <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
+    <div className="min-h-screen bg-white">
+      <header className="sticky top-0 z-20 border-b-2 border-b-[#bf0a30] bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-2xl items-center justify-between px-4">
           <div className="flex items-center gap-2">
-            <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Truck className="size-5" /></span>
+            <BrandLogo priority className="w-16" />
             <div><p className="font-semibold">RutaFlota</p><p className="max-w-48 truncate text-xs text-muted-foreground">{displayName}</p></div>
           </div>
           {isSupabaseConfigured() && (

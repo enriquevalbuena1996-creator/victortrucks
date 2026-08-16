@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { SearchableSelect } from "@/components/shared/searchable-select"
 import { useData } from "@/lib/store"
-import { workerRoleLabels } from "@/lib/labels"
+import { truckStatusLabels, workerRoleLabels } from "@/lib/labels"
 import type { Route } from "@/lib/types"
 
 interface ReassignDialogProps {
@@ -17,7 +17,7 @@ interface ReassignDialogProps {
 }
 
 export function ReassignDialog({ open, onOpenChange, route }: ReassignDialogProps) {
-  const { workers, trucks, assignRoute } = useData()
+  const { workers, trucks, routes, assignRoute } = useData()
   const [driverId, setDriverId] = React.useState<string | null>(null)
   const [helperId, setHelperId] = React.useState<string | null>(null)
   const [truckId, setTruckId] = React.useState<string | null>(null)
@@ -32,15 +32,39 @@ export function ReassignDialog({ open, onOpenChange, route }: ReassignDialogProp
 
   if (!route) return null
 
-  const driverOptions = workers
-    .filter((w) => w.role !== "helper")
-    .map((w) => ({ value: w.id, label: w.name, hint: workerRoleLabels[w.role] }))
-  const helperOptions = workers
-    .filter((w) => w.role !== "driver")
-    .map((w) => ({ value: w.id, label: w.name, hint: workerRoleLabels[w.role] }))
-  const truckOptions = trucks.map((t) => ({ value: t.id, label: `Camión #${t.number}`, hint: `${t.make} ${t.model}` }))
+  const workerOptions = workers
+    .filter((worker) => worker.active)
+    .map((worker) => ({ value: worker.id, label: `${worker.name} — ${workerRoleLabels[worker.role]}` }))
+  const truckOptions = trucks
+    .filter((truck) => {
+      if (truck.active === false || truck.status === "maintenance" || truck.status === "out_of_service" || truck.status === "inactive") {
+        return false
+      }
+      return !routes.some((candidate) =>
+        candidate.id !== route.id
+        && candidate.truckId === truck.id
+        && candidate.date === route.date
+        && candidate.status !== "cancelled"
+        && candidate.status !== "completed"
+        && route.startTime < candidate.estimatedEndTime
+        && route.estimatedEndTime > candidate.startTime,
+      )
+    })
+    .map((truck) => ({
+      value: truck.id,
+      label: `Camión #${truck.number}`,
+      hint: `${truck.make} ${truck.model} · ${truckStatusLabels[truck.status]}`,
+    }))
 
   const handleSave = () => {
+    if (driverId && helperId && driverId === helperId) {
+      toast.error("No puedes asignar el mismo trabajador dos veces.")
+      return
+    }
+    if (truckId && !truckOptions.some((option) => option.value === truckId)) {
+      toast.error("El camión seleccionado no está disponible para esta ruta.")
+      return
+    }
     assignRoute(route.id, { driverId, helperId, truckId })
     toast.success(`Ruta #${route.number} reasignada`)
     onOpenChange(false)
@@ -55,12 +79,12 @@ export function ReassignDialog({ open, onOpenChange, route }: ReassignDialogProp
         </DialogHeader>
         <FieldGroup className="gap-4">
           <Field>
-            <FieldLabel>Conductor</FieldLabel>
-            <SearchableSelect options={driverOptions} value={driverId} onChange={setDriverId} placeholder="Sin asignar" />
+            <FieldLabel>Trabajador principal</FieldLabel>
+            <SearchableSelect options={workerOptions} value={driverId} onChange={setDriverId} placeholder="Sin asignar" />
           </Field>
           <Field>
-            <FieldLabel>Ayudante</FieldLabel>
-            <SearchableSelect options={helperOptions} value={helperId} onChange={setHelperId} placeholder="Sin asignar" />
+            <FieldLabel>Trabajador adicional</FieldLabel>
+            <SearchableSelect options={workerOptions} value={helperId} onChange={setHelperId} placeholder="Sin asignar" />
           </Field>
           <Field>
             <FieldLabel>Camión</FieldLabel>

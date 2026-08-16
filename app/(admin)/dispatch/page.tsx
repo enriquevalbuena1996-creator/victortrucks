@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { toast } from "sonner"
 import { DndContext, useDraggable, useDroppable, type DragEndEvent } from "@dnd-kit/core"
 import { CSS } from "@dnd-kit/utilities"
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, MapPin, Plus, Truck } from "lucide-react"
@@ -111,6 +112,21 @@ export default function DispatchPage() {
     if (!routeId || !worker || !date) return
 
     const route = routes.find((item) => item.id === routeId)
+    if (route?.truckId) {
+      const conflict = routes.some((candidate) =>
+        candidate.id !== route.id
+        && candidate.truckId === route.truckId
+        && candidate.date === date
+        && candidate.status !== "cancelled"
+        && candidate.status !== "completed"
+        && route.startTime < candidate.estimatedEndTime
+        && route.estimatedEndTime > candidate.startTime,
+      )
+      if (conflict) {
+        toast.error("El camión de esta ruta ya está ocupado en ese horario.")
+        return
+      }
+    }
     const workerIds = [...new Set([...(route?.workerIds ?? [route?.driverId, route?.helperId].filter(Boolean) as string[]), worker.id])]
     updateRoute(routeId, { date, workerIds })
     if (worker.role === "helper") {
@@ -121,7 +137,7 @@ export default function DispatchPage() {
   }
 
   const start = formatDateShort(weekDates[0])
-  const end = formatDateShort(weekDates[4])
+  const end = formatDateShort(weekDates[5])
 
   return (
     <DndContext onDragEnd={handleDragEnd}>
@@ -144,8 +160,8 @@ export default function DispatchPage() {
           </div>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <div className="min-w-[1180px] overflow-hidden rounded-lg border">
-            <div className="grid grid-cols-[220px_repeat(5,minmax(190px,1fr))] bg-muted/50">
+          <div className="min-w-[1380px] overflow-hidden rounded-lg border">
+            <div className="grid grid-cols-[220px_repeat(6,minmax(190px,1fr))] bg-muted/50">
               <div className="p-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Trabajador</div>
               {weekDates.map((date) => (
                 <div key={date} className={cn("border-l p-3", date === toISODate(new Date()) && "bg-primary/10")}>
@@ -155,7 +171,7 @@ export default function DispatchPage() {
               ))}
             </div>
             {workers.filter((worker) => worker.active).map((worker) => (
-              <div key={worker.id} className="grid grid-cols-[220px_repeat(5,minmax(190px,1fr))] border-t">
+              <div key={worker.id} className="grid grid-cols-[220px_repeat(6,minmax(190px,1fr))] border-t">
                 <div className="flex items-start gap-3 bg-muted/20 p-3">
                   <Avatar className="size-9"><AvatarFallback>{initials(worker.name)}</AvatarFallback></Avatar>
                   <div className="min-w-0">

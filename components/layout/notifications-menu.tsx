@@ -52,6 +52,7 @@ export function NotificationsMenu() {
         </div>
         <Separator />
         <div className="max-h-96 overflow-y-auto">
+          {!notifications.length && <p className="p-6 text-center text-sm text-muted-foreground">No hay notificaciones.</p>}
           {notifications.map((n) => {
             const Icon = variantIcon[n.variant]
             return (

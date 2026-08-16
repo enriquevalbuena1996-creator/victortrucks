@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 
 const initialState: WorkerActionState = { ok: false }
@@ -24,6 +23,7 @@ export function WorkerFormDialog() {
     addWorker({
       id: state.worker.id,
       userId: state.worker.userId,
+      accountRole: "worker",
       name: state.worker.name,
       email: state.worker.email,
       phone: state.worker.phone,
@@ -55,14 +55,11 @@ export function WorkerFormDialog() {
           <label className="block space-y-1.5"><Label htmlFor="workerPhone">Teléfono</Label><Input id="workerPhone" name="phone" required /></label>
           <label className="block space-y-1.5">
             <Label>Tipo de trabajador</Label>
-            <Select name="workerType" defaultValue="driver">
-              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="driver">Conductor</SelectItem>
-                <SelectItem value="helper">Ayudante</SelectItem>
-                <SelectItem value="driver_helper">Conductor / Ayudante</SelectItem>
-              </SelectContent>
-            </Select>
+            <select name="workerType" defaultValue="" required className="h-8 w-full rounded-lg border bg-background px-2.5 text-sm">
+              <option value="" disabled>Seleccionar tipo</option>
+              <option value="driver">Driver</option>
+              <option value="helper">Helper</option>
+            </select>
           </label>
           <label className="block space-y-1.5"><Label htmlFor="workerPassword">Contraseña temporal</Label><Input id="workerPassword" name="password" type="password" minLength={8} required /></label>
           <DialogFooter>

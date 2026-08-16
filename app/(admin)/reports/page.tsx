@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import { useData, getContractorById, getWorkerById } from "@/lib/store"
-import { formatCurrency, toISODate } from "@/lib/format"
+import { toISODate } from "@/lib/format"
 import { routeHasWorker, routeHours } from "@/lib/selectors"
 
 function monthStart() {
@@ -26,7 +26,7 @@ export default function ReportsPage() {
   const maxTruckRoutes = Math.max(1, ...trucks.map((truck) => filtered.filter((route) => route.truckId === truck.id).length))
 
   const exportCsv = () => {
-    const header = ["Ruta", "Fecha", "Contratista", "Conductor", "Camión", "Origen", "Destino", "Estado", "Ingreso"]
+    const header = ["Ruta", "Fecha", "Contratista", "Trabajador principal", "Camión", "Lugar de Recolección", "Lugar de Entrega", "Estado"]
     const rows = filtered.map((route) => [
       route.number,
       route.date,
@@ -36,7 +36,6 @@ export default function ReportsPage() {
       route.origin,
       route.destination,
       route.status,
-      route.routePay,
     ])
     const csv = [header, ...rows]
       .map((row) => row.map((value) => `"${String(value).replaceAll("\"", "\"\"")}"`).join(","))
@@ -87,14 +86,14 @@ export default function ReportsPage() {
           <CardContent className="space-y-5">
             {contractors.map((contractor) => {
               const contractorRoutes = filtered.filter((route) => route.contractorId === contractor.id)
-              const revenue = contractorRoutes.reduce((sum, route) => sum + route.routePay, 0)
               return (
                 <div key={contractor.id} className="space-y-2">
-                  <div className="flex justify-between gap-3"><span className="font-medium">{contractor.company}</span><span className="text-muted-foreground">{contractorRoutes.length} · {formatCurrency(revenue)}</span></div>
+                  <div className="flex justify-between gap-3"><span className="font-medium">{contractor.company}</span><span className="text-muted-foreground">{contractorRoutes.length} rutas</span></div>
                   <Progress value={(contractorRoutes.length / maxContractorRoutes) * 100} />
                 </div>
               )
             })}
+            {!contractors.length && <p className="rounded-lg border border-dashed p-6 text-center text-muted-foreground">No hay contratistas registrados.</p>}
           </CardContent>
         </Card>
 
@@ -111,6 +110,7 @@ export default function ReportsPage() {
                 </div>
               )
             })}
+            {!trucks.length && <p className="rounded-lg border border-dashed p-6 text-center text-muted-foreground">No hay camiones registrados.</p>}
           </CardContent>
         </Card>
       </section>

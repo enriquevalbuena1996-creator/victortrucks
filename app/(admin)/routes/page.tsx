@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useData, getContractorById, getTruckById, getWorkerById } from "@/lib/store"
 import { formatDateShort, formatTime12 } from "@/lib/format"
-import { routeStatusLabels } from "@/lib/labels"
+import { routeStatusLabels, workerRoleLabels } from "@/lib/labels"
 import { routeHasWorker } from "@/lib/selectors"
 import type { RouteStatus } from "@/lib/types"
 
@@ -93,24 +93,35 @@ export default function RoutesPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Ruta #</TableHead><TableHead>Fecha</TableHead><TableHead>Contratista</TableHead>
-                  <TableHead>Conductor</TableHead><TableHead>Ayudante</TableHead><TableHead>Camión</TableHead>
-                  <TableHead>Hora</TableHead><TableHead>Origen</TableHead><TableHead>Destino</TableHead>
+                  <TableHead>Trabajadores asignados</TableHead><TableHead>Camión</TableHead>
+                  <TableHead>Hora</TableHead><TableHead>Lugar de Recolección</TableHead><TableHead>Lugar de Entrega</TableHead>
                   <TableHead>Estado</TableHead><TableHead>Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.map((route) => {
                   const contractor = getContractorById(contractors, route.contractorId)
-                  const driver = getWorkerById(workers, route.driverId)
-                  const helper = getWorkerById(workers, route.helperId)
+                  const assignedWorkerIds = route.workerIds?.length
+                    ? route.workerIds
+                    : [route.driverId, route.helperId].filter(Boolean) as string[]
+                  const assignedWorkers = assignedWorkerIds
+                    .map((id) => getWorkerById(workers, id))
+                    .filter((worker): worker is NonNullable<typeof worker> => Boolean(worker))
                   const truck = getTruckById(trucks, route.truckId)
                   return (
                     <TableRow key={route.id} className="cursor-pointer" onClick={() => openRouteDrawer(route.id)}>
                       <TableCell className="font-medium">#{route.number}</TableCell>
                       <TableCell className="whitespace-nowrap">{formatDateShort(route.date)}</TableCell>
                       <TableCell>{contractor?.company ?? "—"}</TableCell>
-                      <TableCell className="whitespace-nowrap">{driver?.name ?? "Sin asignar"}</TableCell>
-                      <TableCell className="whitespace-nowrap">{helper?.name ?? "—"}</TableCell>
+                      <TableCell>
+                        {assignedWorkers.length
+                          ? assignedWorkers.map((worker) => (
+                            <p key={worker.id} className="whitespace-nowrap">
+                              {worker.name} <span className="text-xs text-muted-foreground">— {workerRoleLabels[worker.role]}</span>
+                            </p>
+                          ))
+                          : "Sin asignar"}
+                      </TableCell>
                       <TableCell>{truck ? `#${truck.number}` : "—"}</TableCell>
                       <TableCell className="whitespace-nowrap">{formatTime12(route.startTime)}</TableCell>
                       <TableCell>{route.origin}</TableCell>
@@ -121,7 +132,11 @@ export default function RoutesPage() {
                   )
                 })}
                 {!filtered.length && (
-                  <TableRow><TableCell colSpan={11} className="h-24 text-center text-muted-foreground">No se encontraron rutas.</TableCell></TableRow>
+                  <TableRow>
+                    <TableCell colSpan={10} className="h-24 text-center text-muted-foreground">
+                      {routes.length ? "No se encontraron rutas con los filtros seleccionados." : "No hay rutas registradas."}
+                    </TableCell>
+                  </TableRow>
                 )}
               </TableBody>
             </Table>

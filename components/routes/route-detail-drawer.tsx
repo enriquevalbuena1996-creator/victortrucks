@@ -12,8 +12,8 @@ import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { RouteStatusBadge } from "@/components/shared/status-badge"
 import { useData, getWorkerById, getTruckById, getContractorById } from "@/lib/store"
-import { formatDateLong, formatTime12, formatCurrency } from "@/lib/format"
-import { routeTypeLabels } from "@/lib/labels"
+import { formatDateLong, formatTime12 } from "@/lib/format"
+import { routeTypeLabels, workerRoleLabels } from "@/lib/labels"
 import { sampleRouteTimeline } from "@/lib/mock-data"
 import type { Route } from "@/lib/types"
 import {
@@ -26,7 +26,6 @@ import {
   Building2,
   Truck as TruckIcon,
   Clock,
-  DollarSign,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -104,15 +103,19 @@ export function RouteDetailDrawer({ route, open, onOpenChange, onEdit, onReassig
           <Separator />
 
           <div className="grid grid-cols-2 gap-4">
-            <InfoRow icon={Users} label="Trabajadores asignados" value={assignedWorkers.map((worker) => worker?.name).join(", ") || "Sin asignar"} />
+            <InfoRow
+              icon={Users}
+              label="Trabajadores asignados"
+              value={assignedWorkers.map((worker) => worker ? `${worker.name} — ${workerRoleLabels[worker.role]}` : "").filter(Boolean).join(", ") || "Sin asignar"}
+            />
             <InfoRow icon={TruckIcon} label="Camión" value={truck ? `#${truck.number}` : "Sin asignar"} />
           </div>
 
           <Separator />
 
           <div className="space-y-4">
-            <InfoRow icon={MapPin} label="Recolección" value={route.origin} />
-            <InfoRow icon={MapPin} label="Destino" value={route.destination} />
+            <InfoRow icon={MapPin} label="Lugar de Recolección" value={route.origin} />
+            <InfoRow icon={MapPin} label="Lugar de Entrega" value={route.destination} />
             {route.additionalStops.length > 0 ? (
               <InfoRow
                 icon={MapPin}
@@ -126,13 +129,6 @@ export function RouteDetailDrawer({ route, open, onOpenChange, onEdit, onReassig
                 }
               />
             ) : null}
-          </div>
-
-          <Separator />
-
-          <div className="grid grid-cols-2 gap-4">
-            <InfoRow icon={DollarSign} label="Pago de ruta" value={formatCurrency(route.routePay)} />
-            <InfoRow icon={DollarSign} label="Pago a trabajadores" value={formatCurrency(route.workerPay)} />
           </div>
 
           {route.notes ? (
@@ -149,7 +145,7 @@ export function RouteDetailDrawer({ route, open, onOpenChange, onEdit, onReassig
 
           <div className="space-y-3">
             <p className="text-sm font-semibold">Línea de tiempo</p>
-            <ol className="relative space-y-4 border-l border-border pl-5">
+            {sampleRouteTimeline.length ? <ol className="relative space-y-4 border-l border-border pl-5">
               {sampleRouteTimeline.map((event, i) => (
                 <li key={i} className="relative">
                   <span className="absolute -left-[1.6rem] top-1 size-2.5 rounded-full bg-primary ring-4 ring-background" />
@@ -157,7 +153,7 @@ export function RouteDetailDrawer({ route, open, onOpenChange, onEdit, onReassig
                   <p className="text-xs text-muted-foreground">{formatTime12(event.time)}</p>
                 </li>
               ))}
-            </ol>
+            </ol> : <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No hay historial registrado.</p>}
           </div>
         </div>
 

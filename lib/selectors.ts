@@ -2,7 +2,7 @@ import type { Route, Worker, Truck, Contractor, WeekdayKey } from "./types"
 import { parseISODate, toISODate } from "./format"
 import { getWorkWeekDates } from "./mock-data"
 
-const weekdayByIndex: WeekdayKey[] = ["monday", "tuesday", "wednesday", "thursday", "friday"]
+const weekdayByIndex: WeekdayKey[] = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
 
 export function routesForDate(routes: Route[], iso: string): Route[] {
   return routes.filter((r) => r.date === iso)
@@ -17,10 +17,10 @@ export function routeHasWorker(route: Route, workerId: string): boolean {
   return route.workerIds?.includes(workerId) || route.driverId === workerId || route.helperId === workerId
 }
 
-// Map an ISO date to a weekday key (only Mon-Fri are relevant).
+// Map an ISO date to a weekday key (Monday through Saturday).
 export function weekdayKeyForDate(iso: string): WeekdayKey | null {
   const day = parseISODate(iso).getDay() // 0 Sun..6 Sat
-  if (day < 1 || day > 5) return null
+  if (day < 1 || day > 6) return null
   return weekdayByIndex[day - 1]
 }
 
@@ -137,7 +137,6 @@ export function truckRoutes(routes: Route[], truckId: string): Route[] {
 export interface ContractorStats {
   activeRoutes: number
   routesMonth: number
-  revenueMonth: number
 }
 
 export function getContractorStats(routes: Route[], contractorId: string): ContractorStats {
@@ -150,7 +149,6 @@ export function getContractorStats(routes: Route[], contractorId: string): Contr
   return {
     activeRoutes: contractorRoutes.filter((r) => r.status === "assigned" || r.status === "in_progress").length,
     routesMonth: monthRoutes.length,
-    revenueMonth: monthRoutes.reduce((sum, r) => sum + r.routePay, 0),
   }
 }
 

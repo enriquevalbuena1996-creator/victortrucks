@@ -1,7 +1,7 @@
 create extension if not exists pgcrypto;
 
 create type public.app_role as enum ('admin', 'worker');
-create type public.worker_type as enum ('driver', 'helper', 'driver_helper');
+create type public.worker_type as enum ('driver', 'helper', 'driver_helper', 'unspecified');
 create type public.worker_status as enum ('available', 'assigned', 'in_progress', 'off', 'inactive');
 create type public.route_status as enum ('scheduled', 'in_progress', 'completed', 'cancelled', 'problem');
 
@@ -17,9 +17,10 @@ create table public.workers (
   user_id uuid unique references auth.users(id) on delete set null,
   first_name text not null,
   last_name text not null,
-  email text not null unique,
-  phone text not null,
-  worker_type public.worker_type not null,
+  email text unique,
+  phone text,
+  worker_type public.worker_type not null default 'unspecified',
+  account_role public.app_role not null default 'worker',
   status public.worker_status not null default 'available',
   active boolean not null default true,
   created_at timestamptz not null default now()
@@ -58,6 +59,15 @@ create table public.route_assignments (
 
 create index route_assignments_worker_id_idx on public.route_assignments(worker_id);
 create index routes_route_date_idx on public.routes(route_date);
+
+insert into public.workers (id, first_name, last_name, worker_type, account_role, status, active) values
+  ('00000000-0000-4000-8000-000000000001', 'Yordanis', 'Figueroa', 'unspecified', 'worker', 'available', true),
+  ('00000000-0000-4000-8000-000000000002', 'Luis', 'Roa', 'unspecified', 'worker', 'available', true),
+  ('00000000-0000-4000-8000-000000000003', 'Jean', 'Mendez', 'unspecified', 'worker', 'available', true),
+  ('00000000-0000-4000-8000-000000000004', 'José', 'Mendez', 'unspecified', 'worker', 'available', true),
+  ('00000000-0000-4000-8000-000000000005', 'Víctor', 'Galvis', 'unspecified', 'admin', 'available', true),
+  ('00000000-0000-4000-8000-000000000006', 'Alexis', 'Romero', 'unspecified', 'worker', 'available', true),
+  ('00000000-0000-4000-8000-000000000007', 'Jhon', 'Kelvis', 'unspecified', 'worker', 'available', true);
 
 create or replace function public.handle_new_auth_user()
 returns trigger
