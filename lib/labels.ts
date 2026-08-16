@@ -12,12 +12,12 @@ import type {
 
 export const routeStatusLabels: Record<RouteStatus, string> = {
   unassigned: "Sin Asignar",
-  assigned: "Asignada",
-  in_progress: "En Ruta",
+  assigned: "Programada",
+  in_progress: "En Curso",
   completed: "Completada",
   delayed: "Retrasada",
   cancelled: "Cancelada",
-  problem: "Problema",
+  problem: "Con Problema",
 }
 
 export const workerRoleLabels: Record<WorkerRole, string> = {

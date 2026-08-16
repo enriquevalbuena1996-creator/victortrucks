@@ -80,6 +80,24 @@ create trigger on_auth_user_created
 after insert on auth.users
 for each row execute procedure public.handle_new_auth_user();
 
+create or replace function public.mark_worker_assigned()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.workers
+  set status = 'assigned'
+  where id = new.worker_id and active and status = 'available';
+  return new;
+end;
+$$;
+
+create trigger on_route_assignment_created
+after insert on public.route_assignments
+for each row execute procedure public.mark_worker_assigned();
+
 create or replace function public.current_app_role()
 returns public.app_role
 language sql
@@ -173,6 +191,9 @@ begin
   if updated_route.id is null then
     raise exception 'La ruta no puede iniciarse en su estado actual';
   end if;
+  update public.workers
+  set status = 'in_progress'
+  where id in (select worker_id from public.route_assignments where route_id = target_route_id);
   return updated_route;
 end;
 $$;
@@ -203,6 +224,15 @@ begin
   if updated_route.id is null then
     raise exception 'La ruta debe estar iniciada antes de completarla';
   end if;
+  update public.workers w
+  set status = 'available'
+  where w.id in (select worker_id from public.route_assignments where route_id = target_route_id)
+    and not exists (
+      select 1
+      from public.route_assignments other_assignment
+      join public.routes other_route on other_route.id = other_assignment.route_id
+      where other_assignment.worker_id = w.id and other_route.status = 'in_progress'
+    );
   return updated_route;
 end;
 $$;
@@ -232,6 +262,15 @@ begin
   if updated_route.id is null then
     raise exception 'La ruta no puede reportarse en su estado actual';
   end if;
+  update public.workers w
+  set status = 'available'
+  where w.id in (select worker_id from public.route_assignments where route_id = target_route_id)
+    and not exists (
+      select 1
+      from public.route_assignments other_assignment
+      join public.routes other_route on other_route.id = other_assignment.route_id
+      where other_assignment.worker_id = w.id and other_route.status = 'in_progress'
+    );
   return updated_route;
 end;
 $$;
