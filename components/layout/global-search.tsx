@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation"
 import { Search, Route as RouteIcon, Users, Truck, Building2 } from "lucide-react"
 import {
   CommandDialog,
-  CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -55,10 +54,17 @@ const routeStatusLabels: Record<SearchRoute["status"], string> = {
   problem: "Con Problema",
 }
 
+function normalizeSearchValue(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+}
+
 export function GlobalSearch() {
   const [open, setOpen] = React.useState(false)
+  const [query, setQuery] = React.useState("")
   const [loading, setLoading] = React.useState(false)
-  const [loadError, setLoadError] = React.useState(false)
   const [routes, setRoutes] = React.useState<SearchRoute[]>([])
   const [workers, setWorkers] = React.useState<SearchWorker[]>([])
   const [trucks, setTrucks] = React.useState<SearchTruck[]>([])
@@ -70,7 +76,10 @@ export function GlobalSearch() {
     const down = (e: KeyboardEvent) => {
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault()
-        setOpen((o) => !o)
+        setOpen((current) => {
+          if (current) setQuery("")
+          return !current
+        })
       }
     }
     document.addEventListener("keydown", down)
@@ -82,7 +91,6 @@ export function GlobalSearch() {
     let cancelled = false
     const supabase = createClient()
     setLoading(true)
-    setLoadError(false)
 
     void Promise.all([
       supabase.from("routes").select("id, number, origin, destination, status").order("route_date", { ascending: false }),
@@ -91,8 +99,6 @@ export function GlobalSearch() {
       supabase.from("contractors").select("id, company").eq("status", "active").order("company"),
     ]).then(([routeResult, workerResult, truckResult, contractorResult]) => {
       if (cancelled) return
-      const results = [routeResult, workerResult, truckResult, contractorResult]
-      setLoadError(results.some((result) => Boolean(result.error)))
       setRoutes((routeResult.data ?? []) as SearchRoute[])
       setWorkers((workerResult.data ?? []) as SearchWorker[])
       setTrucks((truckResult.data ?? []) as SearchTruck[])
@@ -107,8 +113,34 @@ export function GlobalSearch() {
 
   const go = (fn: () => void) => {
     setOpen(false)
+    setQuery("")
     fn()
   }
+
+  const normalizedQuery = normalizeSearchValue(query.trim())
+  const canSearch = normalizedQuery.length >= 2
+  const matches = (value: string) => normalizeSearchValue(value).includes(normalizedQuery)
+  const filteredRoutes = canSearch
+    ? routes.filter((route) => matches(`${route.number} ${route.origin} ${route.destination}`))
+    : []
+  const filteredWorkers = canSearch
+    ? workers.filter((worker) => {
+      const name = `${worker.first_name} ${worker.last_name}`
+      return matches(`${name} ${workerRoleLabels[worker.worker_type]}`)
+    })
+    : []
+  const filteredTrucks = canSearch
+    ? trucks.filter((truck) => matches(`${truck.number} ${truck.make} ${truck.model} ${truck.plate}`))
+    : []
+  const filteredContractors = canSearch
+    ? contractors.filter((contractor) => matches(contractor.company))
+    : []
+  const hasResults = Boolean(
+    filteredRoutes.length
+    || filteredWorkers.length
+    || filteredTrucks.length
+    || filteredContractors.length,
+  )
 
   return (
     <>
@@ -124,17 +156,33 @@ export function GlobalSearch() {
         <Kbd className="hidden sm:inline-flex">⌘K</Kbd>
       </Button>
 
-      <CommandDialog open={open} onOpenChange={setOpen} title="Búsqueda global" description="Buscar en el sistema">
-        <CommandInput placeholder="Buscar rutas, trabajadores, camiones, contratistas..." />
+      <CommandDialog
+        open={open}
+        onOpenChange={(nextOpen) => {
+          setOpen(nextOpen)
+          if (!nextOpen) setQuery("")
+        }}
+        title="Búsqueda global"
+        description="Buscar en el sistema"
+      >
+        <CommandInput
+          value={query}
+          onValueChange={setQuery}
+          placeholder="Buscar rutas, trabajadores, camiones, contratistas..."
+        />
         <CommandList>
-          {loading ? (
+          {!canSearch ? (
+            <p className="px-6 py-8 text-center text-sm text-muted-foreground">
+              Escribe para buscar rutas, trabajadores, camiones o contratistas.
+            </p>
+          ) : loading ? (
             <p className="py-6 text-center text-sm text-muted-foreground">Cargando datos...</p>
+          ) : !hasResults ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">No se encontraron resultados.</p>
           ) : (
             <>
-              <CommandEmpty>{loadError ? "No se pudieron cargar todos los datos." : "Sin resultados."}</CommandEmpty>
-
-              <CommandGroup heading="Rutas">
-                {routes.map((route) => (
+              {filteredRoutes.length > 0 && <CommandGroup heading="Rutas">
+                {filteredRoutes.map((route) => (
                   <CommandItem
                     key={route.id}
                     value={`ruta ${route.number} ${route.origin} ${route.destination}`}
@@ -147,15 +195,15 @@ export function GlobalSearch() {
                     <span className="ml-auto text-xs text-muted-foreground">{routeStatusLabels[route.status]}</span>
                   </CommandItem>
                 ))}
-              </CommandGroup>
+              </CommandGroup>}
 
-              <CommandGroup heading="Trabajadores">
-                {workers.map((worker) => {
+              {filteredWorkers.length > 0 && <CommandGroup heading="Trabajadores">
+                {filteredWorkers.map((worker) => {
                   const name = `${worker.first_name} ${worker.last_name}`.trim()
                   return (
                     <CommandItem
                       key={worker.id}
-                      value={`trabajador ${name}`}
+                      value={`trabajador ${name} ${workerRoleLabels[worker.worker_type]}`}
                       onSelect={() => go(() => router.push(`/workers/${worker.id}`))}
                     >
                       <Users />
@@ -164,10 +212,10 @@ export function GlobalSearch() {
                     </CommandItem>
                   )
                 })}
-              </CommandGroup>
+              </CommandGroup>}
 
-              <CommandGroup heading="Camiones">
-                {trucks.map((truck) => (
+              {filteredTrucks.length > 0 && <CommandGroup heading="Camiones">
+                {filteredTrucks.map((truck) => (
                   <CommandItem
                     key={truck.id}
                     value={`camion ${truck.number} ${truck.make} ${truck.model} ${truck.plate}`}
@@ -179,10 +227,10 @@ export function GlobalSearch() {
                     </span>
                   </CommandItem>
                 ))}
-              </CommandGroup>
+              </CommandGroup>}
 
-              <CommandGroup heading="Contratistas">
-                {contractors.map((contractor) => (
+              {filteredContractors.length > 0 && <CommandGroup heading="Contratistas">
+                {filteredContractors.map((contractor) => (
                   <CommandItem
                     key={contractor.id}
                     value={`contratista ${contractor.company}`}
@@ -192,7 +240,7 @@ export function GlobalSearch() {
                     <span>{contractor.company}</span>
                   </CommandItem>
                 ))}
-              </CommandGroup>
+              </CommandGroup>}
             </>
           )}
         </CommandList>

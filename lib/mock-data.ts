@@ -158,10 +158,4 @@ export const activityEvents: ActivityEvent[] = []
 export const notifications: Notification[] = []
 export const sampleRouteTimeline: RouteTimelineEvent[] = []
 
-export const currentAdmin = {
-  name: "Víctor Galvis",
-  role: "Dueño / Administrador",
-  email: "",
-}
-
 export const TODAY = toISODate(new Date())

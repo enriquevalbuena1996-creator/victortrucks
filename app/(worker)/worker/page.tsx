@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import { CalendarCheck, ChevronRight, Clock3, History, MapPin } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -26,17 +27,17 @@ const statusLabels: Record<WorkerRoute["status"], string> = {
 }
 
 export default async function WorkerHomePage() {
-  if (!isSupabaseConfigured()) {
-    return (
-      <Card><CardHeader><CardTitle>Portal del Trabajador</CardTitle></CardHeader>
-        <CardContent className="text-sm text-muted-foreground">Configura las variables de Supabase y aplica la migración para activar el acceso seguro.</CardContent>
-      </Card>
-    )
-  }
+  if (!isSupabaseConfigured()) redirect("/login?error=configuration")
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const { data: worker } = await supabase.from("workers").select("id, first_name, last_name").eq("user_id", user!.id).single()
+  if (!user) redirect("/login")
+  const { data: worker } = await supabase
+    .from("workers")
+    .select("id, first_name, last_name")
+    .eq("user_id", user.id)
+    .eq("active", true)
+    .single()
   if (!worker) return <Card><CardContent className="py-10 text-center">Tu usuario no está vinculado a un trabajador activo.</CardContent></Card>
 
   const { data: assignments } = await supabase

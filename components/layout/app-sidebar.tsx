@@ -25,7 +25,6 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { currentAdmin } from "@/lib/mock-data"
 import { BrandLogo } from "@/components/shared/brand-logo"
 
 const navItems = [
@@ -39,8 +38,15 @@ const navItems = [
   { title: "Configuración", href: "/settings", icon: Settings },
 ]
 
-export function AppSidebar() {
+export function AppSidebar({ displayName, email }: { displayName: string; email: string }) {
   const pathname = usePathname()
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase() || "AD"
 
   return (
     <Sidebar>
@@ -79,11 +85,11 @@ export function AppSidebar() {
       <SidebarFooter className="p-3">
         <div className="flex items-center gap-3 rounded-lg bg-sidebar-accent p-2.5">
           <Avatar className="size-9">
-            <AvatarFallback className="bg-sidebar-primary text-sidebar-primary-foreground">VG</AvatarFallback>
+            <AvatarFallback className="bg-sidebar-primary text-sidebar-primary-foreground">{initials}</AvatarFallback>
           </Avatar>
           <div className="min-w-0 leading-tight">
-            <p className="truncate text-sm font-medium">{currentAdmin.name}</p>
-            <p className="truncate text-xs text-sidebar-foreground/60">{currentAdmin.role}</p>
+            <p className="truncate text-sm font-medium">{displayName}</p>
+            <p className="truncate text-xs text-sidebar-foreground/60">{email || "Administrador"}</p>
           </div>
         </div>
       </SidebarFooter>

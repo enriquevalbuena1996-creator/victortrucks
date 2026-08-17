@@ -7,7 +7,6 @@ import { NotificationsMenu } from "@/components/layout/notifications-menu"
 import { LogOut } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { logout } from "@/app/auth-actions"
-import { isSupabaseConfigured } from "@/lib/supabase/config"
 
 export function AppHeader() {
   return (
@@ -18,11 +17,9 @@ export function AppHeader() {
         <GlobalSearch />
       </div>
       <NotificationsMenu />
-      {isSupabaseConfigured() && (
-        <form action={logout}>
-          <Button type="submit" variant="ghost" size="icon" aria-label="Cerrar sesión"><LogOut /></Button>
-        </form>
-      )}
+      <form action={logout}>
+        <Button type="submit" variant="ghost" size="icon" aria-label="Cerrar sesión"><LogOut /></Button>
+      </form>
     </header>
   )
 }
