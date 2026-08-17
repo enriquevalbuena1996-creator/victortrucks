@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
-import { isSupabaseConfigured } from "./config"
+import { getSupabasePublicConfig } from "./config"
 
 const adminPaths = ["/dashboard", "/dispatch", "/routes", "/workers", "/trucks", "/contractors", "/reports", "/settings"]
 
@@ -19,8 +19,9 @@ export async function updateSession(request: NextRequest) {
   const isWorkerPath = matchesPath(pathname, "/worker")
   const isAdminPath = adminPaths.some((path) => matchesPath(pathname, path))
   const protectedPath = isWorkerPath || isAdminPath
+  const { url: supabaseUrl, publishableKey } = getSupabasePublicConfig()
 
-  if (!isSupabaseConfigured()) {
+  if (!supabaseUrl || !publishableKey) {
     if (!protectedPath) return NextResponse.next({ request })
     const url = request.nextUrl.clone()
     url.pathname = "/login"
@@ -30,8 +31,8 @@ export async function updateSession(request: NextRequest) {
 
   let response = NextResponse.next({ request })
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    supabaseUrl,
+    publishableKey,
     {
       cookies: {
         getAll: () => request.cookies.getAll(),

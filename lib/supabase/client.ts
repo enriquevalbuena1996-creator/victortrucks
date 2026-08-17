@@ -1,10 +1,10 @@
 "use client"
 
 import { createBrowserClient } from "@supabase/ssr"
+import { getSupabasePublicConfig } from "./config"
 
 export function createClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  const { url, publishableKey } = getSupabasePublicConfig()
   if (!url || !publishableKey) throw new Error("Supabase no está configurado.")
   return createBrowserClient(url, publishableKey)
 }
